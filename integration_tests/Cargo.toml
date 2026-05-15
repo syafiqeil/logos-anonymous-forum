@@ -1,0 +1,17 @@
+[package]
+name = "integration_tests"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+logos_moderation_sdk.workspace = true
+membership_registry.workspace = true
+
+nssa_core = { git = "https://github.com/logos-blockchain/logos-execution-zone.git", rev = "7eab5762", features = ["host"] }
+
+sha2.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rand.workspace = true
+borsh.workspace = true
+hex.workspace = true

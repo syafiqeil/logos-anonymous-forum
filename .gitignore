@@ -1,0 +1,7 @@
+target/
+result
+.idea/
+.vscode/
+.DS_Store
+integration_tests/configs/debug/
+wallet-ffi/wallet_ffi.h
