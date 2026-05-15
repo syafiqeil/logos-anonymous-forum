@@ -1,5 +1,5 @@
-use nssa_core::Commitment;
 use crate::state::ForumInstance;
+use nssa_core::Commitment;
 
 pub fn process_register(
     forum: &mut ForumInstance,

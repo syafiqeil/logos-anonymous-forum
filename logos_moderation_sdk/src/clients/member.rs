@@ -1,15 +1,15 @@
-use sha2::{Sha256, Digest};
-use rand::RngCore;
-use sharks::Sharks;
 use k256::elliptic_curve::sec1::ToEncodedPoint as _;
+use rand::RngCore;
+use sha2::{Digest, Sha256};
+use sharks::Sharks;
 
+use crate::crypto::sss::split_secret;
 use crate::types::{EncryptedSharePerPost, PostPayload};
-use crate::crypto::sss::split_secret; 
 
 pub struct MemberClient {
     pub nsk: [u8; 32],
     pub k_strikes_threshold: u32,
-    tier2_shares: Vec<Vec<u8>>, 
+    tier2_shares: Vec<Vec<u8>>,
     post_counter: u8,
 }
 
@@ -17,9 +17,9 @@ impl MemberClient {
     pub fn new(nsk: [u8; 32], k_strikes_threshold: u32) -> Self {
         let sharks = Sharks(k_strikes_threshold as u8);
         let dealer = sharks.dealer(&nsk);
-        
+
         let tier2_shares: Vec<Vec<u8>> = dealer.take(255).map(|s| Vec::from(&s)).collect();
-        
+
         Self {
             nsk,
             k_strikes_threshold,
@@ -29,13 +29,12 @@ impl MemberClient {
     }
 
     pub fn prepare_post(
-        &mut self, 
+        &mut self,
         message: &[u8],
         post_salt: &[u8; 32],
         moderator_pubkeys: &[[u8; 32]],
         n_moderator_threshold: u32,
     ) -> Result<PostPayload, &'static str> {
-        
         let mut hasher = Sha256::new();
         hasher.update(message);
         let message_hash: [u8; 32] = hasher.finalize().into();
@@ -44,7 +43,11 @@ impl MemberClient {
         let x_index = self.post_counter;
 
         let s_post = self.evaluate_tier2_polynomial(x_index);
-        let raw_shares = split_secret(&s_post, n_moderator_threshold, moderator_pubkeys.len() as u32)?;
+        let raw_shares = split_secret(
+            &s_post,
+            n_moderator_threshold,
+            moderator_pubkeys.len() as u32,
+        )?;
 
         let ephemeral_scalar = Self::generate_ephemeral_scalar();
         let ephemeral_pk = Self::derive_xonly_pubkey(&ephemeral_scalar);
@@ -52,7 +55,7 @@ impl MemberClient {
         let mut encrypted_shares = Vec::new();
         for (i, mod_pk) in moderator_pubkeys.iter().enumerate() {
             let shared_secret = Self::compute_ecdh_shared_secret(&ephemeral_scalar, mod_pk)?;
-            
+
             let mut buffer = raw_shares[i].clone();
             Self::xor_with_keystream(&mut buffer, &shared_secret, i as u32);
 
@@ -109,11 +112,11 @@ impl MemberClient {
     }
 
     fn compute_ecdh_shared_secret(
-        ephemeral_sk: &[u8; 32], 
+        ephemeral_sk: &[u8; 32],
         mod_xonly_pk: &[u8; 32],
     ) -> Result<[u8; 32], &'static str> {
         let mut sec1_compressed = [0u8; 33];
-        sec1_compressed[0] = 0x02; 
+        sec1_compressed[0] = 0x02;
         sec1_compressed[1..33].copy_from_slice(mod_xonly_pk);
 
         let mod_pubkey = k256::PublicKey::from_sec1_bytes(&sec1_compressed)
@@ -121,7 +124,7 @@ impl MemberClient {
 
         let ephemeral_secret = k256::SecretKey::from_bytes(&(*ephemeral_sk).into())
             .map_err(|_| "Invalid ephemeral secret key")?;
-    
+
         let shared_point = k256::ecdh::diffie_hellman(
             ephemeral_secret.to_nonzero_scalar(),
             mod_pubkey.as_affine(),
@@ -138,7 +141,7 @@ impl MemberClient {
         hasher.update(shared_secret);
         hasher.update(index.to_le_bytes());
         let keystream: [u8; 32] = hasher.finalize().into();
-        
+
         for (i, byte) in buffer.iter_mut().enumerate() {
             *byte ^= keystream[i % 32];
         }

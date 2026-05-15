@@ -1,4 +1,4 @@
-use rand::{Rng as _, rngs::OsRng};
+use rand::{rngs::OsRng, Rng as _};
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct PrivateKey([u8; 32]);

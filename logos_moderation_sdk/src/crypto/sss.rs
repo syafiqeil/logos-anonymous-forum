@@ -1,5 +1,5 @@
-use sharks::{Sharks, Share};
 use crate::types::NullifierSecretKey;
+use sharks::{Share, Sharks};
 
 /// Splits `NullifierSecretKey` (NSK) into `M` parts.
 /// `N` (threshold) parts are required to reconstruct it.
@@ -19,7 +19,7 @@ pub fn split_secret(
     // Initialize the secret-sharing entity with threshold N
     // Sharks performs GF(256) math behind the scenes
     let sharks = Sharks(threshold_n as u8);
-    
+
     // The dealer will split the secret byte by byte
     // and generate coordinate points (X, Y) deterministically/randomly
     let dealer = sharks.dealer(secret.as_slice());
@@ -58,7 +58,8 @@ pub fn recover_secret(
     }
 
     // Perform Lagrange interpolation to find f(0) on the GF(256) graph
-    let secret_vec = sharks.recover(&valid_shares)
+    let secret_vec = sharks
+        .recover(&valid_shares)
         .map_err(|_| "Polynomial interpolation failed. Share is invalid or does not match")?;
 
     if secret_vec.len() != 32 {

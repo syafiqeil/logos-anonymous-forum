@@ -1,6 +1,6 @@
 pub use private_key::PrivateKey;
 pub use public_key::PublicKey;
-use rand::{RngCore as _, rngs::OsRng};
+use rand::{rngs::OsRng, RngCore as _};
 
 pub mod private_key;
 pub mod public_key;

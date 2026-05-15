@@ -1,5 +1,5 @@
-use nssa_core::merkle_tree::MerkleTree;
 use crate::state::ForumInstance;
+use nssa_core::merkle_tree::MerkleTree;
 
 pub fn process_initialize(
     k_strikes: u32,

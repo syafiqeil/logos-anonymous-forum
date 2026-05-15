@@ -3,9 +3,9 @@ use std::os::raw::c_char;
 use std::ptr;
 use std::slice;
 
+use crate::clients::aggregator::SlashAggregator;
 use crate::clients::member::MemberClient;
 use crate::clients::moderator::ModeratorClient;
-use crate::clients::aggregator::SlashAggregator;
 use crate::types::{EncryptedSharePerPost, ModerationCertificate};
 
 pub struct FfiMemberClient {
@@ -32,7 +32,9 @@ fn error_json(msg: &str) -> *mut c_char {
 #[no_mangle]
 pub extern "C" fn ffi_free_string(ptr: *mut c_char) {
     if !ptr.is_null() {
-        unsafe { drop(CString::from_raw(ptr)); }
+        unsafe {
+            drop(CString::from_raw(ptr));
+        }
     }
 }
 
@@ -42,7 +44,9 @@ pub unsafe extern "C" fn ffi_member_new(
     nsk_ptr: *const u8,
     k_strikes: u32,
 ) -> *mut FfiMemberClient {
-    if nsk_ptr.is_null() { return ptr::null_mut(); }
+    if nsk_ptr.is_null() {
+        return ptr::null_mut();
+    }
     let nsk_slice = slice::from_raw_parts(nsk_ptr, 32);
     let mut nsk = [0u8; 32];
     nsk.copy_from_slice(nsk_slice);
@@ -54,7 +58,9 @@ pub unsafe extern "C" fn ffi_member_new(
 
 #[no_mangle]
 pub unsafe extern "C" fn ffi_member_free(ptr: *mut FfiMemberClient) {
-    if !ptr.is_null() { drop(Box::from_raw(ptr)); }
+    if !ptr.is_null() {
+        drop(Box::from_raw(ptr));
+    }
 }
 
 /// Prepare a post. Returns JSON string with PostPayload.
@@ -68,7 +74,11 @@ pub unsafe extern "C" fn ffi_member_prepare_post(
     mod_count: u32,
     n_threshold: u32,
 ) -> *mut c_char {
-    if handle.is_null() || message_ptr.is_null() || post_salt_ptr.is_null() || mod_pubkeys_ptr.is_null() {
+    if handle.is_null()
+        || message_ptr.is_null()
+        || post_salt_ptr.is_null()
+        || mod_pubkeys_ptr.is_null()
+    {
         return error_json("null pointer");
     }
 
@@ -89,22 +99,20 @@ pub unsafe extern "C" fn ffi_member_prepare_post(
         .collect();
 
     match client.prepare_post(message, &post_salt, &mod_pubkeys, n_threshold) {
-        Ok(payload) => {
-            match serde_json::to_string(&payload) {
-                Ok(json) => to_c_string(&json),
-                Err(e) => error_json(&format!("serialize: {}", e)),
-            }
-        }
+        Ok(payload) => match serde_json::to_string(&payload) {
+            Ok(json) => to_c_string(&json),
+            Err(e) => error_json(&format!("serialize: {}", e)),
+        },
         Err(e) => error_json(e),
     }
 }
 
 /// ModeratorClient FFI
 #[no_mangle]
-pub unsafe extern "C" fn ffi_moderator_new(
-    privkey_ptr: *const u8,
-) -> *mut FfiModeratorClient {
-    if privkey_ptr.is_null() { return ptr::null_mut(); }
+pub unsafe extern "C" fn ffi_moderator_new(privkey_ptr: *const u8) -> *mut FfiModeratorClient {
+    if privkey_ptr.is_null() {
+        return ptr::null_mut();
+    }
     let mut privkey = [0u8; 32];
     privkey.copy_from_slice(slice::from_raw_parts(privkey_ptr, 32));
 
@@ -115,7 +123,9 @@ pub unsafe extern "C" fn ffi_moderator_new(
 
 #[no_mangle]
 pub unsafe extern "C" fn ffi_moderator_free(ptr: *mut FfiModeratorClient) {
-    if !ptr.is_null() { drop(Box::from_raw(ptr)); }
+    if !ptr.is_null() {
+        drop(Box::from_raw(ptr));
+    }
 }
 
 #[no_mangle]
@@ -123,7 +133,9 @@ pub unsafe extern "C" fn ffi_moderator_public_key(
     handle: *const FfiModeratorClient,
     out_ptr: *mut u8,
 ) {
-    if handle.is_null() || out_ptr.is_null() { return; }
+    if handle.is_null() || out_ptr.is_null() {
+        return;
+    }
     let pk = (*handle).inner.public_key();
     ptr::copy_nonoverlapping(pk.as_ptr(), out_ptr, 32);
 }
@@ -152,7 +164,10 @@ pub unsafe extern "C" fn ffi_moderator_issue_strike(
         Err(e) => return error_json(&format!("parse share: {}", e)),
     };
 
-    match (*handle).inner.issue_strike(tracing_tag, &share, moderator_index) {
+    match (*handle)
+        .inner
+        .issue_strike(tracing_tag, &share, moderator_index)
+    {
         Ok(cert) => match serde_json::to_string(&cert) {
             Ok(json) => to_c_string(&json),
             Err(e) => error_json(&format!("serialize: {}", e)),
@@ -169,7 +184,9 @@ pub unsafe extern "C" fn ffi_aggregator_new(
     mod_pubkeys_ptr: *const u8,
     mod_count: u32,
 ) -> *mut FfiSlashAggregator {
-    if mod_pubkeys_ptr.is_null() { return ptr::null_mut(); }
+    if mod_pubkeys_ptr.is_null() {
+        return ptr::null_mut();
+    }
 
     let all_keys = slice::from_raw_parts(mod_pubkeys_ptr, (mod_count * 32) as usize);
     let mod_pubkeys: Vec<[u8; 32]> = all_keys
@@ -188,7 +205,9 @@ pub unsafe extern "C" fn ffi_aggregator_new(
 
 #[no_mangle]
 pub unsafe extern "C" fn ffi_aggregator_free(ptr: *mut FfiSlashAggregator) {
-    if !ptr.is_null() { drop(Box::from_raw(ptr)); }
+    if !ptr.is_null() {
+        drop(Box::from_raw(ptr));
+    }
 }
 
 /// Reconstruct a per-post strike from N certificates.

@@ -1,7 +1,4 @@
-use nssa_core::{
-    Commitment, NullifierPublicKey, NullifierSecretKey,
-    account::Account,
-};
+use nssa_core::{account::Account, Commitment, NullifierPublicKey, NullifierSecretKey};
 
 use crate::state::ForumInstance;
 
@@ -21,7 +18,9 @@ pub fn process_slash(
         return Err("Slashing failed: This member's access has already been revoked.");
     }
 
-    let confiscated = forum.member_stakes.iter()
+    let confiscated = forum
+        .member_stakes
+        .iter()
         .find(|(c, _)| c == &comm_bytes)
         .map(|(_, s)| *s)
         .unwrap_or(0);

@@ -1,5 +1,5 @@
-use k256::elliptic_curve::sec1::ToEncodedPoint as _;
 use crate::crypto::signature::PrivateKey;
+use k256::elliptic_curve::sec1::ToEncodedPoint as _;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct PublicKey([u8; 32]);

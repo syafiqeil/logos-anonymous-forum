@@ -1,6 +1,6 @@
-use sha2::{Sha256, Digest};
 use crate::crypto::signature::{PrivateKey, PublicKey, Signature};
 use crate::types::{EncryptedSharePerPost, ModerationCertificate};
+use sha2::{Digest, Sha256};
 
 pub struct ModeratorClient {
     pub privkey: PrivateKey,
@@ -8,8 +8,8 @@ pub struct ModeratorClient {
 
 impl ModeratorClient {
     pub fn new(privkey: [u8; 32]) -> Self {
-        Self { 
-            privkey: PrivateKey::try_new(privkey).expect("Invalid Private Key") 
+        Self {
+            privkey: PrivateKey::try_new(privkey).expect("Invalid Private Key"),
         }
     }
 
@@ -24,10 +24,8 @@ impl ModeratorClient {
         encrypted_share: &EncryptedSharePerPost,
         moderator_index: u32,
     ) -> Result<ModerationCertificate, &'static str> {
-        let shared_secret = Self::compute_ecdh_shared_secret(
-            self.privkey.value(),
-            &encrypted_share.ephemeral_pk,
-        )?;
+        let shared_secret =
+            Self::compute_ecdh_shared_secret(self.privkey.value(), &encrypted_share.ephemeral_pk)?;
 
         let mut decrypted_buffer = encrypted_share.ciphertext.clone();
         Self::xor_with_keystream(&mut decrypted_buffer, &shared_secret, moderator_index);
@@ -42,7 +40,7 @@ impl ModeratorClient {
         Ok(ModerationCertificate {
             tracing_tag,
             decrypted_share: decrypted_buffer,
-            moderator_signature: signature.value.to_vec(), 
+            moderator_signature: signature.value.to_vec(),
             moderator_pubkey: self.public_key().to_vec(),
         })
     }
@@ -52,7 +50,7 @@ impl ModeratorClient {
         ephemeral_xonly_pk: &[u8; 32],
     ) -> Result<[u8; 32], &'static str> {
         let mut sec1_compressed = [0u8; 33];
-        sec1_compressed[0] = 0x02; 
+        sec1_compressed[0] = 0x02;
         sec1_compressed[1..33].copy_from_slice(ephemeral_xonly_pk);
 
         let ephemeral_pubkey = k256::PublicKey::from_sec1_bytes(&sec1_compressed)
@@ -85,7 +83,7 @@ impl ModeratorClient {
         hasher.update(shared_secret);
         hasher.update(index.to_le_bytes());
         let keystream: [u8; 32] = hasher.finalize().into();
-        
+
         for (i, byte) in buffer.iter_mut().enumerate() {
             *byte ^= keystream[i % 32];
         }
